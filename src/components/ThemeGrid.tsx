@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { themes, Theme } from "@/lib/themes";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
+import { useThemeResponseCounts } from "@/hooks/useThemeResponseCounts";
 
 const container = {
   hidden: { opacity: 0 },
@@ -20,10 +21,11 @@ const item = {
 
 interface ThemeCardProps {
   theme: Theme;
+  count: number;
   onClick: () => void;
 }
 
-function ThemeCard({ theme, onClick }: ThemeCardProps) {
+function ThemeCard({ theme, count, onClick }: ThemeCardProps) {
   return (
     <motion.div variants={item}>
       <Card
@@ -41,6 +43,9 @@ function ThemeCard({ theme, onClick }: ThemeCardProps) {
           <CardDescription className="text-base leading-relaxed">
             {theme.description}
           </CardDescription>
+          <p className="text-sm text-muted-foreground font-medium">
+            {count === 0 ? "No stories yet" : `${count} ${count === 1 ? "story" : "stories"}`}
+          </p>
         </CardHeader>
       </Card>
     </motion.div>
@@ -49,6 +54,7 @@ function ThemeCard({ theme, onClick }: ThemeCardProps) {
 
 export function ThemeGrid() {
   const navigate = useNavigate();
+  const { counts } = useThemeResponseCounts();
 
   return (
     <section className="py-20 px-6">
@@ -80,6 +86,7 @@ export function ThemeGrid() {
             <ThemeCard
               key={theme.id}
               theme={theme}
+              count={counts[theme.id] || 0}
               onClick={() => navigate(`/theme/${theme.id}`)}
             />
           ))}
