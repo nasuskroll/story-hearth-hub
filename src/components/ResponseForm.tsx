@@ -1,56 +1,76 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mic, Send, MicOff, Loader2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Mic, Send, MicOff, Loader2, X, Play, Pause } from "lucide-react";
+import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 
 interface ResponseFormProps {
   promptId: string;
-  onSubmit?: (content: string, type: "text" | "audio") => void;
+  onSubmitText: (content: string) => Promise<boolean>;
+  onSubmitAudio: (audioBlob: Blob) => Promise<boolean>;
 }
 
-export function ResponseForm({ promptId, onSubmit }: ResponseFormProps) {
+export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: ResponseFormProps) {
   const [content, setContent] = useState("");
-  const [isRecording, setIsRecording] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { toast } = useToast();
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  
+  const {
+    isRecording,
+    audioBlob,
+    startRecording,
+    stopRecording,
+    clearRecording,
+    error: recordingError,
+  } = useAudioRecorder();
 
-  const handleSubmit = async () => {
+  const handleTextSubmit = async () => {
     if (!content.trim()) return;
 
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    if (onSubmit) {
-      onSubmit(content, "text");
+    const success = await onSubmitText(content);
+    if (success) {
+      setContent("");
     }
-
-    toast({
-      title: "Story shared!",
-      description: "Your memory has been added to the family collection.",
-    });
-
-    setContent("");
     setIsSubmitting(false);
   };
 
-  const toggleRecording = () => {
-    if (isRecording) {
-      setIsRecording(false);
-      toast({
-        title: "Recording saved",
-        description: "Your voice note is ready to share.",
-      });
-    } else {
-      setIsRecording(true);
-      toast({
-        title: "Recording started",
-        description: "Speak your story. Click again to stop.",
-      });
+  const handleAudioSubmit = async () => {
+    if (!audioBlob) return;
+
+    setIsSubmitting(true);
+    const success = await onSubmitAudio(audioBlob);
+    if (success) {
+      clearRecording();
     }
+    setIsSubmitting(false);
+  };
+
+  const toggleRecording = async () => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      await startRecording();
+    }
+  };
+
+  const togglePlayback = () => {
+    if (!audioBlob || !audioRef.current) return;
+    
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      audioRef.current.play();
+      setIsPlaying(true);
+    }
+  };
+
+  const handleAudioEnded = () => {
+    setIsPlaying(false);
   };
 
   return (
@@ -64,52 +84,120 @@ export function ResponseForm({ promptId, onSubmit }: ResponseFormProps) {
           <CardTitle className="text-xl">Share Your Story</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Textarea
-            placeholder="Write your memory, reflection, or response here..."
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="min-h-[150px] resize-none bg-background border-border focus:border-primary/50"
-          />
+          {/* Text input */}
+          {!audioBlob && (
+            <Textarea
+              placeholder="Write your memory, reflection, or response here..."
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="min-h-[150px] resize-none bg-background border-border focus:border-primary/50"
+              disabled={isRecording}
+            />
+          )}
+
+          {/* Audio preview */}
+          {audioBlob && (
+            <div className="flex items-center gap-3 p-4 bg-secondary rounded-lg">
+              <audio
+                ref={audioRef}
+                src={URL.createObjectURL(audioBlob)}
+                onEnded={handleAudioEnded}
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={togglePlayback}
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4" />
+                ) : (
+                  <Play className="w-4 h-4" />
+                )}
+              </Button>
+              <span className="text-sm text-muted-foreground flex-1">
+                Voice recording ready to share
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={clearRecording}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
+
+          {/* Recording error */}
+          {recordingError && (
+            <p className="text-sm text-destructive">{recordingError}</p>
+          )}
 
           <div className="flex items-center justify-between gap-4">
-            <Button
-              variant={isRecording ? "destructive" : "outline"}
-              size="lg"
-              onClick={toggleRecording}
-              className="gap-2"
-            >
-              {isRecording ? (
-                <>
-                  <MicOff className="w-4 h-4" />
-                  Stop Recording
-                </>
-              ) : (
-                <>
-                  <Mic className="w-4 h-4" />
-                  Record Voice Note
-                </>
-              )}
-            </Button>
+            {/* Recording button */}
+            {!audioBlob && (
+              <Button
+                variant={isRecording ? "destructive" : "outline"}
+                size="lg"
+                onClick={toggleRecording}
+                className="gap-2"
+                disabled={isSubmitting}
+              >
+                {isRecording ? (
+                  <>
+                    <MicOff className="w-4 h-4" />
+                    Stop Recording
+                  </>
+                ) : (
+                  <>
+                    <Mic className="w-4 h-4" />
+                    Record Voice Note
+                  </>
+                )}
+              </Button>
+            )}
 
-            <Button
-              variant="warm"
-              size="lg"
-              onClick={handleSubmit}
-              disabled={!content.trim() || isSubmitting}
-              className="gap-2"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Sharing...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Share Story
-                </>
-              )}
-            </Button>
+            {/* Submit buttons */}
+            {audioBlob ? (
+              <Button
+                variant="warm"
+                size="lg"
+                onClick={handleAudioSubmit}
+                disabled={isSubmitting}
+                className="gap-2 ml-auto"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Sharing...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    Share Recording
+                  </>
+                )}
+              </Button>
+            ) : (
+              <Button
+                variant="warm"
+                size="lg"
+                onClick={handleTextSubmit}
+                disabled={!content.trim() || isSubmitting || isRecording}
+                className="gap-2 ml-auto"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Sharing...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    Share Story
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

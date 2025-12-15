@@ -85,6 +85,57 @@ export type Database = {
         }
         Relationships: []
       }
+      responses: {
+        Row: {
+          audio_url: string | null
+          author_id: string
+          content: string | null
+          created_at: string
+          id: string
+          parent_id: string | null
+          prompt_id: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          audio_url?: string | null
+          author_id: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          prompt_id: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          audio_url?: string | null
+          author_id?: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          prompt_id?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "responses_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "responses_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

@@ -1,15 +1,65 @@
+import { useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { Response, getFamilyMemberById } from "@/lib/mockData";
+import { Response } from "@/hooks/useResponses";
 import { Card, CardContent } from "@/components/ui/card";
-import { Mic, MessageCircle, Clock } from "lucide-react";
+import { Mic, MessageCircle, Clock, Play, Pause } from "lucide-react";
 import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
 
 interface StoryThreadProps {
   responses: Response[];
+  isLoading?: boolean;
+}
+
+function AudioPlayer({ audioUrl }: { audioUrl: string }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const togglePlayback = () => {
+    if (!audioRef.current) return;
+    
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      audioRef.current.play();
+      setIsPlaying(true);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-3 p-4 bg-secondary rounded-lg">
+      <audio
+        ref={audioRef}
+        src={audioUrl}
+        onEnded={() => setIsPlaying(false)}
+      />
+      <Mic className="w-5 h-5 text-primary" />
+      <span className="text-muted-foreground flex-1">Voice recording</span>
+      <Button
+        variant="default"
+        size="sm"
+        onClick={togglePlayback}
+        className="gap-2"
+      >
+        {isPlaying ? (
+          <>
+            <Pause className="w-4 h-4" />
+            Pause
+          </>
+        ) : (
+          <>
+            <Play className="w-4 h-4" />
+            Play
+          </>
+        )}
+      </Button>
+    </div>
+  );
 }
 
 function ResponseCard({ response, isReply = false }: { response: Response; isReply?: boolean }) {
-  const author = getFamilyMemberById(response.authorId);
+  const author = response.author;
 
   return (
     <Card variant={isReply ? "default" : "warm"} className={isReply ? "ml-8 border-l-2 border-primary/20" : ""}>
@@ -18,7 +68,7 @@ function ResponseCard({ response, isReply = false }: { response: Response; isRep
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
             <span className="text-sm font-semibold text-primary">
-              {author?.name.charAt(0) || "?"}
+              {author?.name?.charAt(0) || "?"}
             </span>
           </div>
           <div>
@@ -27,19 +77,13 @@ function ResponseCard({ response, isReply = false }: { response: Response; isRep
           </div>
           <div className="ml-auto flex items-center gap-1 text-sm text-muted-foreground">
             <Clock className="w-3 h-3" />
-            <span>{format(response.createdAt, "MMM d, yyyy")}</span>
+            <span>{format(new Date(response.created_at), "MMM d, yyyy")}</span>
           </div>
         </div>
 
         {/* Content */}
-        {response.type === "audio" ? (
-          <div className="flex items-center gap-3 p-4 bg-secondary rounded-lg">
-            <Mic className="w-5 h-5 text-primary" />
-            <span className="text-muted-foreground">Voice recording</span>
-            <button className="ml-auto px-3 py-1 bg-primary text-primary-foreground rounded-md text-sm">
-              Play
-            </button>
-          </div>
+        {response.type === "audio" && response.audio_url ? (
+          <AudioPlayer audioUrl={response.audio_url} />
         ) : (
           <p className="text-foreground leading-relaxed whitespace-pre-wrap">
             {response.content}
@@ -59,7 +103,15 @@ function ResponseCard({ response, isReply = false }: { response: Response; isRep
   );
 }
 
-export function StoryThread({ responses }: StoryThreadProps) {
+export function StoryThread({ responses, isLoading }: StoryThreadProps) {
+  if (isLoading) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">Loading stories...</p>
+      </div>
+    );
+  }
+
   if (responses.length === 0) {
     return (
       <motion.div
