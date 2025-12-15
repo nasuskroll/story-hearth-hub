@@ -9,7 +9,7 @@ import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 interface ResponseFormProps {
   promptId: string;
   onSubmitText: (content: string) => Promise<boolean>;
-  onSubmitAudio: (audioBlob: Blob) => Promise<boolean>;
+  onSubmitAudio: (audioBlob: Blob, mimeType?: string) => Promise<boolean>;
 }
 
 export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: ResponseFormProps) {
@@ -21,6 +21,7 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
   const {
     isRecording,
     audioBlob,
+    mimeType,
     startRecording,
     stopRecording,
     clearRecording,
@@ -42,7 +43,7 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
     if (!audioBlob) return;
 
     setIsSubmitting(true);
-    const success = await onSubmitAudio(audioBlob);
+    const success = await onSubmitAudio(audioBlob, mimeType || undefined);
     if (success) {
       clearRecording();
     }
