@@ -4,7 +4,7 @@ import { Header } from "@/components/Header";
 import { StoryThread } from "@/components/StoryThread";
 import { ResponseForm } from "@/components/ResponseForm";
 import { prompts, getThemeById } from "@/lib/themes";
-import { getResponsesForPrompt } from "@/lib/mockData";
+import { useResponses } from "@/hooks/useResponses";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Shuffle } from "lucide-react";
 
@@ -14,7 +14,7 @@ const PromptPage = () => {
   
   const prompt = prompts.find((p) => p.id === promptId);
   const theme = prompt ? getThemeById(prompt.themeId) : undefined;
-  const responses = promptId ? getResponsesForPrompt(promptId) : [];
+  const { responses, isLoading, submitTextResponse, submitAudioResponse } = useResponses(promptId || "");
 
   const getRandomPromptId = () => {
     const otherPrompts = prompts.filter((p) => p.id !== promptId);
@@ -91,7 +91,11 @@ const PromptPage = () => {
 
         {/* Response form */}
         <div className="mb-12">
-          <ResponseForm promptId={prompt.id} />
+          <ResponseForm
+            promptId={prompt.id}
+            onSubmitText={submitTextResponse}
+            onSubmitAudio={submitAudioResponse}
+          />
         </div>
 
         {/* Existing responses */}
@@ -103,7 +107,7 @@ const PromptPage = () => {
           <h2 className="font-display text-2xl font-semibold text-foreground mb-6">
             Family Stories
           </h2>
-          <StoryThread responses={responses} />
+          <StoryThread responses={responses} isLoading={isLoading} />
         </motion.div>
       </div>
     </div>

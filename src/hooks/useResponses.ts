@@ -1,0 +1,179 @@
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+
+export interface Response {
+  id: string;
+  prompt_id: string;
+  author_id: string;
+  content: string | null;
+  type: "text" | "audio";
+  audio_url: string | null;
+  parent_id: string | null;
+  created_at: string;
+  updated_at: string;
+  author?: {
+    id: string;
+    name: string;
+    relationship: string;
+    avatar_url: string | null;
+  };
+  replies?: Response[];
+}
+
+export function useResponses(promptId: string) {
+  const [responses, setResponses] = useState<Response[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { profile } = useAuth();
+  const { toast } = useToast();
+
+  const fetchResponses = useCallback(async () => {
+    if (!promptId) return;
+
+    const { data, error } = await supabase
+      .from("responses")
+      .select(`
+        *,
+        author:profiles!author_id(id, name, relationship, avatar_url)
+      `)
+      .eq("prompt_id", promptId)
+      .is("parent_id", null)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      console.error("Error fetching responses:", error);
+      return;
+    }
+
+    // Fetch replies for each response
+    const responsesWithReplies = await Promise.all(
+      (data || []).map(async (response) => {
+        const { data: replies } = await supabase
+          .from("responses")
+          .select(`
+            *,
+            author:profiles!author_id(id, name, relationship, avatar_url)
+          `)
+          .eq("parent_id", response.id)
+          .order("created_at", { ascending: true });
+
+        return {
+          ...response,
+          replies: replies || [],
+        };
+      })
+    );
+
+    setResponses(responsesWithReplies as Response[]);
+    setIsLoading(false);
+  }, [promptId]);
+
+  useEffect(() => {
+    fetchResponses();
+  }, [fetchResponses]);
+
+  const submitTextResponse = async (content: string) => {
+    if (!profile) {
+      toast({
+        title: "Not logged in",
+        description: "You need to be logged in to share a story.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    const { error } = await supabase.from("responses").insert({
+      prompt_id: promptId,
+      author_id: profile.id,
+      content,
+      type: "text",
+    });
+
+    if (error) {
+      console.error("Error submitting response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to share your story. Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    toast({
+      title: "Story shared!",
+      description: "Your memory has been added to the family collection.",
+    });
+
+    fetchResponses();
+    return true;
+  };
+
+  const submitAudioResponse = async (audioBlob: Blob) => {
+    if (!profile) {
+      toast({
+        title: "Not logged in",
+        description: "You need to be logged in to share a story.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // Upload audio to storage
+    const fileName = `${profile.user_id}/${Date.now()}.webm`;
+    const { error: uploadError } = await supabase.storage
+      .from("voice-recordings")
+      .upload(fileName, audioBlob, {
+        contentType: "audio/webm",
+      });
+
+    if (uploadError) {
+      console.error("Error uploading audio:", uploadError);
+      toast({
+        title: "Error",
+        description: "Failed to upload your recording. Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // Get public URL
+    const { data: urlData } = supabase.storage
+      .from("voice-recordings")
+      .getPublicUrl(fileName);
+
+    // Save response
+    const { error } = await supabase.from("responses").insert({
+      prompt_id: promptId,
+      author_id: profile.id,
+      type: "audio",
+      audio_url: urlData.publicUrl,
+    });
+
+    if (error) {
+      console.error("Error submitting audio response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to share your recording. Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    toast({
+      title: "Recording shared!",
+      description: "Your voice note has been added to the family collection.",
+    });
+
+    fetchResponses();
+    return true;
+  };
+
+  return {
+    responses,
+    isLoading,
+    submitTextResponse,
+    submitAudioResponse,
+    refetch: fetchResponses,
+  };
+}
