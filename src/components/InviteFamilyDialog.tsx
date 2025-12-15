@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { UserPlus, Loader2, Mail, User, Users, Copy, Check } from "lucide-react";
+import { UserPlus, Loader2, Mail, User, Users, Copy, Check, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const inviteSchema = z.object({
@@ -28,11 +28,40 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
   const [relationship, setRelationship] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   
   const { profile } = useAuth();
   const { toast } = useToast();
+
+  const sendInviteEmail = async (inviteCodeValue: string) => {
+    try {
+      const signupUrl = `${window.location.origin}/auth?tab=signup`;
+      
+      const { data, error } = await supabase.functions.invoke("send-invite-email", {
+        body: {
+          email: email.trim().toLowerCase(),
+          name: name.trim(),
+          inviteCode: inviteCodeValue,
+          invitedByName: profile?.name || "A family member",
+          signupUrl,
+        },
+      });
+
+      if (error) throw error;
+      
+      if (data?.success) {
+        setEmailSent(true);
+        console.log("Invite email sent successfully");
+      } else {
+        console.error("Email send failed:", data?.error);
+      }
+    } catch (error) {
+      console.error("Failed to send invite email:", error);
+      // Don't show error toast - the invitation was still created
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +105,10 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
         }
       } else {
         setInviteCode(data.invite_code);
+        
+        // Send the invite email
+        await sendInviteEmail(data.invite_code);
+        
         toast({
           title: "Invitation created!",
           description: `${name} has been invited to join the family.`,
@@ -109,6 +142,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
     setName("");
     setRelationship("");
     setInviteCode(null);
+    setEmailSent(false);
     setErrors({});
   };
 
@@ -144,9 +178,15 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
           >
             <Card variant="warm">
               <CardHeader className="pb-2">
-                <CardTitle className="text-lg">Invitation Created!</CardTitle>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  Invitation Created!
+                  {emailSent && <Send className="w-4 h-4 text-primary" />}
+                </CardTitle>
                 <CardDescription>
-                  Share this code with {name} so they can join the family.
+                  {emailSent 
+                    ? `We've sent an email to ${name} with the invite code and signup link.`
+                    : `Share this code with ${name} so they can join the family.`
+                  }
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -168,7 +208,10 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-3">
-                  They'll need to use the email <strong>{email}</strong> when signing up.
+                  {emailSent 
+                    ? `The email was sent to ${email}. They can also use the code above to sign up.`
+                    : `They'll need to use the email ${email} when signing up.`
+                  }
                 </p>
               </CardContent>
             </Card>
