@@ -1,14 +1,57 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Header } from "@/components/Header";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { familyMembers } from "@/lib/mockData";
-import { Users } from "lucide-react";
+import { InviteFamilyDialog } from "@/components/InviteFamilyDialog";
+import { supabase } from "@/integrations/supabase/client";
+import { Users, Mail, Clock, CheckCircle } from "lucide-react";
+import { format } from "date-fns";
+
+interface Profile {
+  id: string;
+  name: string;
+  relationship: string;
+  avatar_url: string | null;
+}
+
+interface Invitation {
+  id: string;
+  name: string;
+  relationship: string;
+  email: string;
+  used_at: string | null;
+  created_at: string;
+}
 
 const FamilyPage = () => {
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setIsLoading(true);
+
+    const [profilesRes, invitationsRes] = await Promise.all([
+      supabase.from("profiles").select("*").order("created_at", { ascending: true }),
+      supabase.from("invitations").select("*").order("created_at", { ascending: false }),
+    ]);
+
+    if (profilesRes.data) setProfiles(profilesRes.data);
+    if (invitationsRes.data) setInvitations(invitationsRes.data);
+
+    setIsLoading(false);
+  };
+
+  const pendingInvitations = invitations.filter((i) => !i.used_at);
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       <div className="container mx-auto max-w-4xl px-6 py-12">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -21,59 +64,96 @@ const FamilyPage = () => {
           <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
             Our Family
           </h1>
-          <p className="font-body text-xl text-muted-foreground max-w-xl mx-auto">
-            The storytellers behind our memories. This is our circle—15 people 
-            building a legacy together.
+          <p className="font-body text-xl text-muted-foreground max-w-xl mx-auto mb-8">
+            The storytellers behind our memories. This is our circle—building a legacy together.
           </p>
+          <InviteFamilyDialog />
         </motion.div>
 
+        {/* Active Family Members */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+          className="mb-12"
         >
-          {familyMembers.map((member, index) => (
-            <motion.div
-              key={member.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * index }}
-            >
-              <Card variant="elevated" className="text-center">
-                <CardHeader>
-                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
-                    <span className="text-2xl font-display font-bold text-primary">
-                      {member.name.charAt(0)}
-                    </span>
-                  </div>
-                  <CardTitle className="text-lg">{member.name}</CardTitle>
-                  <CardDescription>{member.relationship}</CardDescription>
-                </CardHeader>
-              </Card>
-            </motion.div>
-          ))}
+          <h2 className="font-display text-2xl font-semibold text-foreground mb-6 flex items-center gap-2">
+            <CheckCircle className="w-5 h-5 text-primary" />
+            Family Members ({profiles.length})
+          </h2>
           
-          {/* Placeholder for more members */}
-          {Array.from({ length: 15 - familyMembers.length }).map((_, index) => (
-            <motion.div
-              key={`placeholder-${index}`}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * (familyMembers.length + index) }}
-            >
-              <Card className="text-center border-dashed">
-                <CardHeader>
-                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
-                    <span className="text-2xl text-muted-foreground">?</span>
-                  </div>
-                  <CardTitle className="text-lg text-muted-foreground">Invite Member</CardTitle>
-                  <CardDescription>Pending invitation</CardDescription>
-                </CardHeader>
-              </Card>
-            </motion.div>
-          ))}
+          {profiles.length === 0 ? (
+            <Card className="text-center py-8">
+              <CardHeader>
+                <CardDescription>
+                  No family members yet. Invite someone to get started!
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {profiles.map((member, index) => (
+                <motion.div
+                  key={member.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 * index }}
+                >
+                  <Card variant="elevated" className="text-center">
+                    <CardHeader>
+                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
+                        <span className="text-2xl font-display font-bold text-primary">
+                          {member.name.charAt(0)}
+                        </span>
+                      </div>
+                      <CardTitle className="text-lg">{member.name}</CardTitle>
+                      <CardDescription>{member.relationship}</CardDescription>
+                    </CardHeader>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          )}
         </motion.div>
+
+        {/* Pending Invitations */}
+        {pendingInvitations.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.4 }}
+          >
+            <h2 className="font-display text-2xl font-semibold text-foreground mb-6 flex items-center gap-2">
+              <Mail className="w-5 h-5 text-muted-foreground" />
+              Pending Invitations ({pendingInvitations.length})
+            </h2>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {pendingInvitations.map((invitation, index) => (
+                <motion.div
+                  key={invitation.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 * index }}
+                >
+                  <Card className="text-center border-dashed">
+                    <CardHeader>
+                      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
+                        <Mail className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                      <CardTitle className="text-lg text-muted-foreground">{invitation.name}</CardTitle>
+                      <CardDescription>{invitation.relationship}</CardDescription>
+                      <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mt-2">
+                        <Clock className="w-3 h-3" />
+                        Invited {format(new Date(invitation.created_at), "MMM d, yyyy")}
+                      </div>
+                    </CardHeader>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   );

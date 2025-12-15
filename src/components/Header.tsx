@@ -1,10 +1,20 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BookOpen, Home, Shuffle, Users, BookMarked } from "lucide-react";
+import { BookOpen, Home, Shuffle, Users, BookMarked, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Header() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, profile, signOut } = useAuth();
 
   const navItems = [
     { path: "/", label: "Home", icon: Home },
@@ -12,6 +22,11 @@ export function Header() {
     { path: "/random", label: "Random", icon: Shuffle },
     { path: "/family", label: "Family", icon: Users },
   ];
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/auth");
+  };
 
   return (
     <motion.header
@@ -33,25 +48,56 @@ export function Header() {
           </Link>
 
           {/* Navigation */}
-          <nav className="flex items-center gap-1">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              const Icon = item.icon;
+          <div className="flex items-center gap-2">
+            <nav className="flex items-center gap-1">
+              {navItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                const Icon = item.icon;
 
-              return (
-                <Link key={item.path} to={item.path}>
-                  <Button
-                    variant={isActive ? "soft" : "ghost"}
-                    size="sm"
-                    className="gap-2"
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span className="hidden md:inline">{item.label}</span>
+                return (
+                  <Link key={item.path} to={item.path}>
+                    <Button
+                      variant={isActive ? "soft" : "ghost"}
+                      size="sm"
+                      className="gap-2"
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span className="hidden md:inline">{item.label}</span>
+                    </Button>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* User menu */}
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-2 ml-2">
+                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
+                      <span className="text-xs font-semibold text-primary">
+                        {profile?.name?.charAt(0) || user.email?.charAt(0)?.toUpperCase() || "?"}
+                      </span>
+                    </div>
+                    <span className="hidden lg:inline text-sm">
+                      {profile?.name || "Family Member"}
+                    </span>
                   </Button>
-                </Link>
-              );
-            })}
-          </nav>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <div className="px-2 py-1.5">
+                    <p className="text-sm font-medium">{profile?.name || "Family Member"}</p>
+                    <p className="text-xs text-muted-foreground">{profile?.relationship}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut} className="text-destructive cursor-pointer">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
         </div>
       </div>
     </motion.header>
