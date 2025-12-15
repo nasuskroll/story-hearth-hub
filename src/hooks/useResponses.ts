@@ -109,7 +109,7 @@ export function useResponses(promptId: string) {
     return true;
   };
 
-  const submitAudioResponse = async (audioBlob: Blob) => {
+  const submitAudioResponse = async (audioBlob: Blob, mimeType?: string) => {
     if (!profile) {
       toast({
         title: "Not logged in",
@@ -119,12 +119,25 @@ export function useResponses(promptId: string) {
       return false;
     }
 
+    // Determine file extension based on MIME type
+    const contentType = mimeType || audioBlob.type || "audio/webm";
+    let extension = "webm";
+    if (contentType.includes("mp4") || contentType.includes("m4a")) {
+      extension = "m4a";
+    } else if (contentType.includes("aac")) {
+      extension = "aac";
+    } else if (contentType.includes("ogg")) {
+      extension = "ogg";
+    } else if (contentType.includes("wav")) {
+      extension = "wav";
+    }
+
     // Upload audio to storage
-    const fileName = `${profile.user_id}/${Date.now()}.webm`;
+    const fileName = `${profile.user_id}/${Date.now()}.${extension}`;
     const { error: uploadError } = await supabase.storage
       .from("voice-recordings")
       .upload(fileName, audioBlob, {
-        contentType: "audio/webm",
+        contentType,
       });
 
     if (uploadError) {
