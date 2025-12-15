@@ -1,9 +1,9 @@
 import { motion } from "framer-motion";
-import { getPromptsForTheme, Prompt } from "@/lib/themes";
+import { getPromptsForTheme } from "@/lib/themes";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChevronRight, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getResponsesForPrompt } from "@/lib/mockData";
+import { usePromptResponseCounts } from "@/hooks/usePromptResponseCounts";
 
 interface PromptListProps {
   themeId: string;
@@ -12,6 +12,7 @@ interface PromptListProps {
 export function PromptList({ themeId }: PromptListProps) {
   const navigate = useNavigate();
   const prompts = getPromptsForTheme(themeId);
+  const { counts } = usePromptResponseCounts(themeId);
 
   return (
     <motion.div
@@ -21,8 +22,8 @@ export function PromptList({ themeId }: PromptListProps) {
       className="space-y-4"
     >
       {prompts.map((prompt, index) => {
-        const responses = getResponsesForPrompt(prompt.id);
-        const hasResponses = responses.length > 0;
+        const responseCount = counts[prompt.id] || 0;
+        const hasResponses = responseCount > 0;
 
         return (
           <motion.div
@@ -44,7 +45,7 @@ export function PromptList({ themeId }: PromptListProps) {
                   {hasResponses && (
                     <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
                       <MessageCircle className="w-4 h-4" />
-                      <span>{responses.length} response{responses.length !== 1 ? 's' : ''}</span>
+                      <span>{responseCount} response{responseCount !== 1 ? 's' : ''}</span>
                     </div>
                   )}
                 </div>
