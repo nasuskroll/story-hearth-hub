@@ -89,5 +89,19 @@ export function useCustomPrompts(themeId: string) {
     return newPrompt;
   };
 
-  return { customPrompts, isLoading, addCustomPrompt };
+  const deleteCustomPrompt = async (promptId: string) => {
+    const { error } = await supabase
+      .from("custom_prompts")
+      .delete()
+      .eq("id", promptId);
+
+    if (error) {
+      console.error("Error deleting custom prompt:", error);
+      throw error;
+    }
+
+    setCustomPrompts((prev) => prev.filter((p) => p.id !== promptId));
+  };
+
+  return { customPrompts, isLoading, addCustomPrompt, deleteCustomPrompt };
 }
