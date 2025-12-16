@@ -2,13 +2,28 @@ import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { Response } from "@/hooks/useResponses";
 import { Card, CardContent } from "@/components/ui/card";
-import { Mic, MessageCircle, Clock, Play, Pause } from "lucide-react";
+import { Mic, MessageCircle, Clock, Play, Pause, Pencil, Trash2, Check, X } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface StoryThreadProps {
   responses: Response[];
   isLoading?: boolean;
+  onUpdateResponse?: (responseId: string, content: string) => Promise<boolean>;
+  onDeleteResponse?: (responseId: string) => Promise<boolean>;
 }
 
 function AudioPlayer({ audioUrl }: { audioUrl: string }) {
@@ -58,8 +73,43 @@ function AudioPlayer({ audioUrl }: { audioUrl: string }) {
   );
 }
 
-function ResponseCard({ response, isReply = false }: { response: Response; isReply?: boolean }) {
+interface ResponseCardProps {
+  response: Response;
+  isReply?: boolean;
+  isOwner: boolean;
+  onUpdate?: (responseId: string, content: string) => Promise<boolean>;
+  onDelete?: (responseId: string) => Promise<boolean>;
+  currentProfileId?: string;
+}
+
+function ResponseCard({ response, isReply = false, isOwner, onUpdate, onDelete, currentProfileId }: ResponseCardProps) {
   const author = response.author;
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(response.content || "");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (!onUpdate || !editContent.trim()) return;
+    setIsSaving(true);
+    const success = await onUpdate(response.id, editContent.trim());
+    setIsSaving(false);
+    if (success) {
+      setIsEditing(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setEditContent(response.content || "");
+    setIsEditing(false);
+  };
+
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    await onDelete(response.id);
+  };
+
+  const canEdit = isOwner && response.type === "text" && onUpdate;
+  const canDelete = isOwner && onDelete;
 
   return (
     <Card variant={isReply ? "default" : "warm"} className={isReply ? "ml-8 border-l-2 border-primary/20" : ""}>
@@ -71,19 +121,93 @@ function ResponseCard({ response, isReply = false }: { response: Response; isRep
               {author?.name?.charAt(0) || "?"}
             </span>
           </div>
-          <div>
+          <div className="flex-1">
             <p className="font-semibold text-foreground">{author?.name || "Unknown"}</p>
             <p className="text-sm text-muted-foreground">{author?.relationship}</p>
           </div>
-          <div className="ml-auto flex items-center gap-1 text-sm text-muted-foreground">
-            <Clock className="w-3 h-3" />
-            <span>{format(new Date(response.created_at), "MMM d, yyyy")}</span>
+          <div className="flex items-center gap-2">
+            {/* Edit/Delete buttons for owner */}
+            {!isEditing && (canEdit || canDelete) && (
+              <div className="flex items-center gap-1">
+                {canEdit && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsEditing(true)}
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                )}
+                {canDelete && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this story?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This can't be undone. Your story will be permanently removed.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+            )}
+            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              <Clock className="w-3 h-3" />
+              <span>{format(new Date(response.created_at), "MMM d, yyyy")}</span>
+            </div>
           </div>
         </div>
 
         {/* Content */}
         {response.type === "audio" && response.audio_url ? (
           <AudioPlayer audioUrl={response.audio_url} />
+        ) : isEditing ? (
+          <div className="space-y-3">
+            <Textarea
+              value={editContent}
+              onChange={(e) => setEditContent(e.target.value)}
+              className="min-h-[100px] resize-none"
+              placeholder="Edit your story..."
+            />
+            <div className="flex items-center gap-2 justify-end">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCancel}
+                disabled={isSaving}
+                className="gap-1"
+              >
+                <X className="w-4 h-4" />
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSave}
+                disabled={isSaving || !editContent.trim()}
+                className="gap-1"
+              >
+                <Check className="w-4 h-4" />
+                {isSaving ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </div>
         ) : (
           <p className="text-foreground leading-relaxed whitespace-pre-wrap">
             {response.content}
@@ -94,7 +218,15 @@ function ResponseCard({ response, isReply = false }: { response: Response; isRep
         {response.replies && response.replies.length > 0 && (
           <div className="mt-6 space-y-4">
             {response.replies.map((reply) => (
-              <ResponseCard key={reply.id} response={reply} isReply />
+              <ResponseCard
+                key={reply.id}
+                response={reply}
+                isReply
+                isOwner={currentProfileId === reply.author_id}
+                onUpdate={onUpdate}
+                onDelete={onDelete}
+                currentProfileId={currentProfileId}
+              />
             ))}
           </div>
         )}
@@ -103,7 +235,9 @@ function ResponseCard({ response, isReply = false }: { response: Response; isRep
   );
 }
 
-export function StoryThread({ responses, isLoading }: StoryThreadProps) {
+export function StoryThread({ responses, isLoading, onUpdateResponse, onDeleteResponse }: StoryThreadProps) {
+  const { profile } = useAuth();
+
   if (isLoading) {
     return (
       <div className="text-center py-12">
@@ -142,7 +276,13 @@ export function StoryThread({ responses, isLoading }: StoryThreadProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.1, duration: 0.4 }}
         >
-          <ResponseCard response={response} />
+          <ResponseCard
+            response={response}
+            isOwner={profile?.id === response.author_id}
+            onUpdate={onUpdateResponse}
+            onDelete={onDeleteResponse}
+            currentProfileId={profile?.id}
+          />
         </motion.div>
       ))}
     </motion.div>

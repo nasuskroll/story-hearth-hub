@@ -182,11 +182,81 @@ export function useResponses(promptId: string) {
     return true;
   };
 
+  const updateTextResponse = async (responseId: string, content: string) => {
+    if (!profile) {
+      toast({
+        title: "Not logged in",
+        description: "You need to be logged in to edit a story.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    const { error } = await supabase
+      .from("responses")
+      .update({ content })
+      .eq("id", responseId);
+
+    if (error) {
+      console.error("Error updating response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update your story. Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    toast({
+      title: "Story updated!",
+      description: "Your changes have been saved.",
+    });
+
+    fetchResponses();
+    return true;
+  };
+
+  const deleteResponse = async (responseId: string) => {
+    if (!profile) {
+      toast({
+        title: "Not logged in",
+        description: "You need to be logged in to delete a story.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    const { error } = await supabase
+      .from("responses")
+      .delete()
+      .eq("id", responseId);
+
+    if (error) {
+      console.error("Error deleting response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete your story. Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    toast({
+      title: "Story deleted",
+      description: "Your story has been removed.",
+    });
+
+    fetchResponses();
+    return true;
+  };
+
   return {
     responses,
     isLoading,
     submitTextResponse,
     submitAudioResponse,
+    updateTextResponse,
+    deleteResponse,
     refetch: fetchResponses,
   };
 }
