@@ -1,19 +1,82 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Header } from "@/components/Header";
 import { StoryThread } from "@/components/StoryThread";
 import { ResponseForm } from "@/components/ResponseForm";
-import { prompts, getThemeById } from "@/lib/themes";
+import { prompts, getThemeById, themes } from "@/lib/themes";
 import { useResponses } from "@/hooks/useResponses";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Shuffle } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+interface PromptData {
+  id: string;
+  question: string;
+  themeId: string;
+  isCustom: boolean;
+}
 
 const PromptPage = () => {
   const { promptId } = useParams<{ promptId: string }>();
   const navigate = useNavigate();
+  const [promptData, setPromptData] = useState<PromptData | null>(null);
+  const [isLoadingPrompt, setIsLoadingPrompt] = useState(true);
   
-  const prompt = prompts.find((p) => p.id === promptId);
-  const theme = prompt ? getThemeById(prompt.themeId) : undefined;
+  // Check if this looks like a UUID (custom prompt) or hardcoded ID
+  const isUUID = promptId && promptId.length === 36 && promptId.includes("-");
+
+  useEffect(() => {
+    async function loadPrompt() {
+      setIsLoadingPrompt(true);
+
+      if (!promptId) {
+        setPromptData(null);
+        setIsLoadingPrompt(false);
+        return;
+      }
+
+      if (isUUID) {
+        // Fetch from database
+        const { data, error } = await supabase
+          .from("custom_prompts")
+          .select("id, question, theme_id")
+          .eq("id", promptId)
+          .maybeSingle();
+
+        if (error || !data) {
+          console.error("Error fetching custom prompt:", error);
+          setPromptData(null);
+        } else {
+          setPromptData({
+            id: data.id,
+            question: data.question,
+            themeId: data.theme_id,
+            isCustom: true,
+          });
+        }
+      } else {
+        // Look up in hardcoded prompts
+        const hardcoded = prompts.find((p) => p.id === promptId);
+        if (hardcoded) {
+          setPromptData({
+            id: hardcoded.id,
+            question: hardcoded.question,
+            themeId: hardcoded.themeId,
+            isCustom: false,
+          });
+        } else {
+          setPromptData(null);
+        }
+      }
+
+      setIsLoadingPrompt(false);
+    }
+
+    loadPrompt();
+  }, [promptId, isUUID]);
+
+  const theme = promptData ? getThemeById(promptData.themeId) : undefined;
   const { responses, isLoading, submitTextResponse, submitAudioResponse } = useResponses(promptId || "");
 
   const getRandomPromptId = () => {
@@ -22,7 +85,18 @@ const PromptPage = () => {
     return random.id;
   };
 
-  if (!prompt || !theme) {
+  if (isLoadingPrompt) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-6 py-20 text-center">
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!promptData || !theme) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
@@ -85,14 +159,14 @@ const PromptPage = () => {
           className="mb-12"
         >
           <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground leading-tight">
-            {prompt.question}
+            {promptData.question}
           </h1>
         </motion.div>
 
         {/* Response form */}
         <div className="mb-12">
           <ResponseForm
-            promptId={prompt.id}
+            promptId={promptData.id}
             onSubmitText={submitTextResponse}
             onSubmitAudio={submitAudioResponse}
           />

@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPromptsForTheme } from "@/lib/themes";
+import { CustomPrompt } from "@/hooks/useCustomPrompts";
 
-export function usePromptResponseCounts(themeId: string) {
+export function usePromptResponseCounts(themeId: string, customPrompts: CustomPrompt[] = []) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(true);
 
@@ -10,11 +11,13 @@ export function usePromptResponseCounts(themeId: string) {
     async function fetchCounts() {
       setIsLoading(true);
       
-      // Get all prompt IDs for this theme
+      // Get all prompt IDs for this theme (hardcoded + custom)
       const themePrompts = getPromptsForTheme(themeId);
-      const promptIds = themePrompts.map((p) => p.id);
+      const hardcodedIds = themePrompts.map((p) => p.id);
+      const customIds = customPrompts.map((p) => p.id);
+      const allPromptIds = [...hardcodedIds, ...customIds];
 
-      if (promptIds.length === 0) {
+      if (allPromptIds.length === 0) {
         setCounts({});
         setIsLoading(false);
         return;
@@ -23,7 +26,7 @@ export function usePromptResponseCounts(themeId: string) {
       const { data, error } = await supabase
         .from("responses")
         .select("prompt_id")
-        .in("prompt_id", promptIds);
+        .in("prompt_id", allPromptIds);
 
       if (error) {
         console.error("Error fetching prompt response counts:", error);
@@ -34,7 +37,7 @@ export function usePromptResponseCounts(themeId: string) {
       // Count responses per prompt
       const promptCounts: Record<string, number> = {};
       // Initialize all prompts with 0
-      promptIds.forEach((id) => {
+      allPromptIds.forEach((id) => {
         promptCounts[id] = 0;
       });
       // Count actual responses
@@ -47,7 +50,7 @@ export function usePromptResponseCounts(themeId: string) {
     }
 
     fetchCounts();
-  }, [themeId]);
+  }, [themeId, customPrompts]);
 
   return { counts, isLoading };
 }
