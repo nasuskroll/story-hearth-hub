@@ -72,6 +72,7 @@ export default {
           beliefs: "hsl(var(--theme-beliefs))",
           again: "hsl(var(--theme-again))",
           different: "hsl(var(--theme-different))",
+          free: "hsl(var(--theme-free))",
         },
       },
       borderRadius: {

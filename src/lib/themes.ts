@@ -94,6 +94,14 @@ export const themes: Theme[] = [
     colorClass: "text-theme-different",
     bgClass: "bg-theme-different/10",
   },
+  {
+    id: "free",
+    title: "Free Writing",
+    description: "Share any story, memory, or thought—no prompt needed",
+    icon: "✏️",
+    colorClass: "text-theme-free",
+    bgClass: "bg-theme-free/10",
+  },
 ];
 
 export const prompts: Prompt[] = [
@@ -166,6 +174,9 @@ export const prompts: Prompt[] = [
   { id: "d3", themeId: "different", question: "Is there something you wish you'd said to someone?" },
   { id: "d4", themeId: "different", question: "What opportunity do you wish you'd taken?" },
   { id: "d5", themeId: "different", question: "What would you tell your younger self?" },
+  
+  // Free Writing
+  { id: "free1", themeId: "free", question: "What's on your mind? Share any story, memory, or thought you'd like to preserve." },
 ];
 
 export const getPromptsForTheme = (themeId: string): Prompt[] => {

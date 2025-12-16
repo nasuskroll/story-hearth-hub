@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      custom_prompts: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          question: string
+          theme_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          question: string
+          theme_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          question?: string
+          theme_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_prompts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           created_at: string
