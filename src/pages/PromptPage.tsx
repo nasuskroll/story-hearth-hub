@@ -77,7 +77,7 @@ const PromptPage = () => {
   }, [promptId, isUUID]);
 
   const theme = promptData ? getThemeById(promptData.themeId) : undefined;
-  const { responses, isLoading, submitTextResponse, submitAudioResponse } = useResponses(promptId || "");
+  const { responses, isLoading, submitTextResponse, submitAudioResponse, updateTextResponse, deleteResponse } = useResponses(promptId || "");
 
   const getRandomPromptId = () => {
     const otherPrompts = prompts.filter((p) => p.id !== promptId);
@@ -181,7 +181,12 @@ const PromptPage = () => {
           <h2 className="font-display text-2xl font-semibold text-foreground mb-6">
             Family Stories
           </h2>
-          <StoryThread responses={responses} isLoading={isLoading} />
+          <StoryThread
+            responses={responses}
+            isLoading={isLoading}
+            onUpdateResponse={updateTextResponse}
+            onDeleteResponse={deleteResponse}
+          />
         </motion.div>
       </div>
     </div>
