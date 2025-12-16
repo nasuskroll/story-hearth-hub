@@ -2,9 +2,14 @@ import { motion } from "framer-motion";
 import { BookOpen, Heart, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { useFamilyMemberCount } from "@/hooks/useFamilyMemberCount";
 
 export function Hero() {
   const navigate = useNavigate();
+  const { count, isLoading } = useFamilyMemberCount();
+
+  // Show up to 5 avatar circles
+  const avatarCount = Math.min(count, 5);
 
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
@@ -81,26 +86,28 @@ export function Hero() {
           </motion.div>
 
           {/* Family indicator */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1, duration: 0.8 }}
-            className="mt-16 flex items-center justify-center gap-3"
-          >
-            <div className="flex -space-x-3">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div
-                  key={i}
-                  className="w-10 h-10 rounded-full bg-secondary border-2 border-background flex items-center justify-center"
-                >
-                  <Users className="w-4 h-4 text-muted-foreground" />
-                </div>
-              ))}
-            </div>
-            <span className="text-muted-foreground font-body text-sm">
-              15 family members sharing stories
-            </span>
-          </motion.div>
+          {!isLoading && count > 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1, duration: 0.8 }}
+              className="mt-16 flex items-center justify-center gap-3"
+            >
+              <div className="flex -space-x-3">
+                {Array.from({ length: avatarCount }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="w-10 h-10 rounded-full bg-secondary border-2 border-background flex items-center justify-center"
+                  >
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                  </div>
+                ))}
+              </div>
+              <span className="text-muted-foreground font-body text-sm">
+                {count} family member{count !== 1 ? 's' : ''} sharing stories
+              </span>
+            </motion.div>
+          )}
         </motion.div>
       </div>
     </section>
