@@ -428,26 +428,27 @@ export function FamilyTree({
 
   return (
     <div className="w-full overflow-x-auto pb-4">
-      <div 
-        ref={containerRef}
-        className="relative mx-auto"
-        style={{ 
-          width: Math.max(dimensions.width, 300), 
-          height: Math.max(dimensions.height, 200),
-          minWidth: "100%"
-        }}
-      >
-        {/* SVG for connections */}
-        <svg
-          className="absolute inset-0 pointer-events-none"
-          width={dimensions.width}
-          height={dimensions.height}
+      <div className="flex justify-center min-w-fit">
+        <div 
+          ref={containerRef}
+          className="relative"
+          style={{ 
+            width: dimensions.width || 300, 
+            height: dimensions.height || 200,
+          }}
         >
-          {allConnections}
-        </svg>
+          {/* SVG for connections */}
+          <svg
+            className="absolute inset-0 pointer-events-none"
+            width={dimensions.width}
+            height={dimensions.height}
+          >
+            {allConnections}
+          </svg>
 
-        {/* Nodes */}
-        {renderNodes()}
+          {/* Nodes */}
+          {renderNodes()}
+        </div>
       </div>
 
       {/* Orphans section */}
