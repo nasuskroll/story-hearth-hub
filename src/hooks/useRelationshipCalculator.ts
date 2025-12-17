@@ -156,24 +156,25 @@ export function useRelationshipCalculator() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    async function fetchRelationships() {
-      try {
-        const { data, error } = await supabase
-          .from('family_relationships')
-          .select('person_id, related_to_id, relationship_type');
+  const fetchRelationships = async () => {
+    try {
+      setIsLoading(true);
+      const { data, error } = await supabase
+        .from('family_relationships')
+        .select('person_id, related_to_id, relationship_type');
 
-        if (error) throw error;
+      if (error) throw error;
 
-        const edges = (data || []) as FamilyEdge[];
-        setGraph(buildGraph(edges));
-      } catch (err) {
-        setError(err instanceof Error ? err : new Error('Failed to load relationships'));
-      } finally {
-        setIsLoading(false);
-      }
+      const edges = (data || []) as FamilyEdge[];
+      setGraph(buildGraph(edges));
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error('Failed to load relationships'));
+    } finally {
+      setIsLoading(false);
     }
+  };
 
+  useEffect(() => {
     fetchRelationships();
   }, []);
 
@@ -210,5 +211,6 @@ export function useRelationshipCalculator() {
     getRelationship,
     getAllRelationships,
     hasRelationships: Object.keys(graph).length > 0,
+    refetch: fetchRelationships,
   };
 }
