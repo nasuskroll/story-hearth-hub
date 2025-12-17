@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserPlus, Loader2, Mail, User, Users, Copy, Check, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -15,6 +16,7 @@ const inviteSchema = z.object({
   email: z.string().trim().email("Please enter a valid email").max(255),
   name: z.string().trim().min(1, "Name is required").max(100),
   relationship: z.string().trim().min(1, "Relationship is required").max(50),
+  gender: z.enum(["male", "female"], { required_error: "Please select a gender" }),
 });
 
 interface InviteFamilyDialogProps {
@@ -26,6 +28,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [relationship, setRelationship] = useState("");
+  const [gender, setGender] = useState<"male" | "female" | "">("");
   const [isLoading, setIsLoading] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
@@ -67,7 +70,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
     e.preventDefault();
     setErrors({});
 
-    const result = inviteSchema.safeParse({ email, name, relationship });
+    const result = inviteSchema.safeParse({ email, name, relationship, gender: gender || undefined });
     if (!result.success) {
       const fieldErrors: Record<string, string> = {};
       result.error.errors.forEach((err) => {
@@ -88,6 +91,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
           email: email.trim().toLowerCase(),
           name: name.trim(),
           relationship: relationship.trim(),
+          gender: gender,
           invited_by: profile?.id,
         })
         .select("invite_code")
@@ -141,6 +145,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
     setEmail("");
     setName("");
     setRelationship("");
+    setGender("");
     setInviteCode(null);
     setEmailSent(false);
     setErrors({});
@@ -260,6 +265,22 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
               </div>
               {errors.relationship && (
                 <p className="text-sm text-destructive">{errors.relationship}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="invite-gender">Gender</Label>
+              <Select value={gender} onValueChange={(value: "male" | "female") => setGender(value)} disabled={isLoading}>
+                <SelectTrigger id="invite-gender">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.gender && (
+                <p className="text-sm text-destructive">{errors.gender}</p>
               )}
             </div>
 

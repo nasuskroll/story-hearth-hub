@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Header } from "@/components/Header";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { InviteFamilyDialog } from "@/components/InviteFamilyDialog";
 import { AddRelationshipDialog } from "@/components/AddRelationshipDialog";
+import { EditGenderDialog } from "@/components/EditGenderDialog";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Mail, Clock, CheckCircle } from "lucide-react";
+import { Users, Mail, Clock, CheckCircle, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRelationshipCalculator } from "@/hooks/useRelationshipCalculator";
@@ -33,6 +35,7 @@ const FamilyPage = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [editingMember, setEditingMember] = useState<Profile | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -126,7 +129,15 @@ const FamilyPage = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 * index }}
                 >
-                  <Card variant="elevated" className="text-center">
+                  <Card variant="elevated" className="text-center relative group">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8"
+                      onClick={() => setEditingMember(member)}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
                     <CardHeader>
                       <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
                         <span className="text-2xl font-display font-bold text-primary">
@@ -134,7 +145,14 @@ const FamilyPage = () => {
                         </span>
                       </div>
                       <CardTitle className="text-lg">{member.name}</CardTitle>
-                      <CardDescription>{getDisplayRelationship(member)}</CardDescription>
+                      <CardDescription>
+                        {getDisplayRelationship(member)}
+                        {!member.gender && (
+                          <span className="block text-xs text-amber-600 mt-1">
+                            Gender not set
+                          </span>
+                        )}
+                      </CardDescription>
                     </CardHeader>
                   </Card>
                 </motion.div>
@@ -180,6 +198,21 @@ const FamilyPage = () => {
               ))}
             </div>
           </motion.div>
+        )}
+
+        {/* Edit Gender Dialog */}
+        {editingMember && (
+          <EditGenderDialog
+            open={!!editingMember}
+            onOpenChange={(open) => !open && setEditingMember(null)}
+            memberId={editingMember.id}
+            memberName={editingMember.name}
+            currentGender={editingMember.gender}
+            onSuccess={() => {
+              fetchData();
+              refetchRelationships();
+            }}
+          />
         )}
       </div>
     </div>
