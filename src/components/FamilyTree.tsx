@@ -428,7 +428,7 @@ export function FamilyTree({
 
   return (
     <div className="w-full overflow-x-auto pb-4">
-      <div className="flex justify-center min-w-fit">
+      <div className="flex justify-center w-full min-w-fit">
         <div 
           ref={containerRef}
           className="relative"
