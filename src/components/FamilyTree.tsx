@@ -1,4 +1,4 @@
-import { useMemo, useRef, useEffect, useState } from "react";
+import { useMemo, useRef, useLayoutEffect } from "react";
 import { motion } from "framer-motion";
 import { FamilyTreeNode } from "./FamilyTreeNode";
 import { Heart } from "lucide-react";
@@ -192,8 +192,9 @@ export function FamilyTree({
   currentUserId,
   getDisplayRelationship,
 }: FamilyTreeProps) {
+  const scrollViewportRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const hasAutoCenteredRef = useRef(false);
   
   const nodeWidth = 100;
   const nodeHeight = 100;
@@ -211,22 +212,39 @@ export function FamilyTree({
     [roots]
   );
 
-  // Calculate total dimensions
-  useEffect(() => {
-    if (positions.size === 0) return;
-    
+  const dimensions = useMemo(() => {
+    if (positions.size === 0) return { width: 0, height: 0 };
+
     let maxX = 0;
     let maxY = 0;
-    positions.forEach(pos => {
+    positions.forEach((pos) => {
       maxX = Math.max(maxX, pos.x + nodeWidth);
       maxY = Math.max(maxY, pos.y + nodeHeight);
     });
-    
-    setDimensions({ 
-      width: maxX + leftPadding * 2, 
-      height: maxY + 40 
-    });
+
+    return {
+      width: maxX + leftPadding * 2,
+      height: maxY + 40,
+    };
+  }, [positions, nodeWidth, nodeHeight, leftPadding]);
+
+  useLayoutEffect(() => {
+    hasAutoCenteredRef.current = false;
   }, [positions]);
+
+  // Auto-center scroll when the tree overflows horizontally
+  useLayoutEffect(() => {
+    const viewport = scrollViewportRef.current;
+    if (!viewport) return;
+    if (hasAutoCenteredRef.current) return;
+    if (dimensions.width === 0) return;
+
+    if (viewport.scrollWidth > viewport.clientWidth) {
+      viewport.scrollLeft = Math.max(0, (viewport.scrollWidth - viewport.clientWidth) / 2);
+    }
+
+    hasAutoCenteredRef.current = true;
+  }, [dimensions.width]);
 
   // Generate connection lines
   const generateConnections = (node: TreeNode): JSX.Element[] => {
@@ -428,7 +446,7 @@ export function FamilyTree({
   }
 
   return (
-    <div className="w-full overflow-x-auto pb-4 text-center">
+    <div ref={scrollViewportRef} className="w-full overflow-x-auto pb-4 text-center">
       <div 
         ref={containerRef}
         className="relative inline-block text-left"
