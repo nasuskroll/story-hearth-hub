@@ -6,6 +6,8 @@ import { InviteFamilyDialog } from "@/components/InviteFamilyDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, Mail, Clock, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRelationshipCalculator } from "@/hooks/useRelationshipCalculator";
 
 interface Profile {
   id: string;
@@ -24,6 +26,8 @@ interface Invitation {
 }
 
 const FamilyPage = () => {
+  const { profile: currentUserProfile } = useAuth();
+  const { getRelationship, hasRelationships, isLoading: relationshipsLoading } = useRelationshipCalculator();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,6 +48,18 @@ const FamilyPage = () => {
     if (invitationsRes.data) setInvitations(invitationsRes.data);
 
     setIsLoading(false);
+  };
+
+  // Get viewer-relative relationship label for a member
+  const getDisplayRelationship = (member: Profile): string => {
+    if (!currentUserProfile?.id) return member.relationship;
+    if (member.id === currentUserProfile.id) return "You";
+    
+    // Use calculated relationship if graph has data, otherwise fall back to stored relationship
+    if (hasRelationships) {
+      return getRelationship(currentUserProfile.id, member.id);
+    }
+    return member.relationship;
   };
 
   const pendingInvitations = invitations.filter((i) => !i.used_at);
@@ -107,7 +123,7 @@ const FamilyPage = () => {
                         </span>
                       </div>
                       <CardTitle className="text-lg">{member.name}</CardTitle>
-                      <CardDescription>{member.relationship}</CardDescription>
+                      <CardDescription>{getDisplayRelationship(member)}</CardDescription>
                     </CardHeader>
                   </Card>
                 </motion.div>
