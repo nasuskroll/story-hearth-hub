@@ -428,10 +428,10 @@ export function FamilyTree({
   }
 
   return (
-    <div className="w-full overflow-x-auto pb-4">
+    <div className="w-full overflow-x-auto pb-4 text-center">
       <div 
         ref={containerRef}
-        className="relative mx-auto"
+        className="relative inline-block text-left"
         style={{ 
           width: dimensions.width || 300, 
           height: dimensions.height || 200,
