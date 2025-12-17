@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Header } from "@/components/Header";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { InviteFamilyDialog } from "@/components/InviteFamilyDialog";
+import { AddRelationshipDialog } from "@/components/AddRelationshipDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, Mail, Clock, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
@@ -27,7 +28,7 @@ interface Invitation {
 
 const FamilyPage = () => {
   const { profile: currentUserProfile } = useAuth();
-  const { getRelationship, hasRelationships, isLoading: relationshipsLoading } = useRelationshipCalculator();
+  const { getRelationship, hasRelationships, isLoading: relationshipsLoading, refetch: refetchRelationships } = useRelationshipCalculator();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -83,7 +84,15 @@ const FamilyPage = () => {
           <p className="font-body text-xl text-muted-foreground max-w-xl mx-auto mb-8">
             The storytellers behind our memories. This is our circle—building a legacy together.
           </p>
-          <InviteFamilyDialog />
+          <div className="flex flex-wrap gap-3 justify-center">
+            <InviteFamilyDialog />
+            {profiles.length >= 2 && (
+              <AddRelationshipDialog 
+                profiles={profiles} 
+                onRelationshipAdded={refetchRelationships} 
+              />
+            )}
+          </div>
         </motion.div>
 
         {/* Active Family Members */}
