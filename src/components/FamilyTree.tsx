@@ -199,6 +199,7 @@ export function FamilyTree({
   const nodeHeight = 100;
   const horizontalGap = 40;
   const verticalGap = 80;
+  const leftPadding = 40;
 
   const { roots, orphans } = useMemo(
     () => buildTreeStructure(profiles, graph),
@@ -222,7 +223,7 @@ export function FamilyTree({
     });
     
     setDimensions({ 
-      width: maxX + 40, 
+      width: maxX + leftPadding * 2, 
       height: maxY + 40 
     });
   }, [positions]);
@@ -244,9 +245,9 @@ export function FamilyTree({
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: 0.5, delay: node.generation * 0.2 }}
-            x1={parentPos.x + nodeWidth}
+            x1={parentPos.x + nodeWidth + leftPadding}
             y1={midY}
-            x2={spousePos.x}
+            x2={spousePos.x + leftPadding}
             y2={midY}
             stroke="hsl(var(--primary))"
             strokeWidth="2"
@@ -254,7 +255,7 @@ export function FamilyTree({
           />
           {/* Heart icon in the middle */}
           <foreignObject
-            x={(parentPos.x + nodeWidth + spousePos.x) / 2 - 8}
+            x={(parentPos.x + nodeWidth + spousePos.x) / 2 + leftPadding - 8}
             y={midY - 8}
             width="16"
             height="16"
@@ -268,8 +269,8 @@ export function FamilyTree({
     // Parent-child connections
     if (node.children.length > 0) {
       const parentCenterX = spousePos 
-        ? (parentPos.x + nodeWidth + spousePos.x) / 2 
-        : parentPos.x + nodeWidth / 2;
+        ? (parentPos.x + nodeWidth + spousePos.x) / 2 + leftPadding
+        : parentPos.x + nodeWidth / 2 + leftPadding;
       const parentBottomY = parentPos.y + nodeHeight;
       const childTopY = parentPos.y + nodeHeight + verticalGap;
       const midY = (parentBottomY + childTopY) / 2;
@@ -297,8 +298,8 @@ export function FamilyTree({
         const lastChildPos = positions.get(node.children[node.children.length - 1].profile.id);
         
         if (firstChildPos && lastChildPos) {
-          const leftX = Math.min(firstChildPos.x, lastChildPos.x) + nodeWidth / 2;
-          const rightX = Math.max(firstChildPos.x, lastChildPos.x) + nodeWidth / 2;
+          const leftX = Math.min(firstChildPos.x, lastChildPos.x) + nodeWidth / 2 + leftPadding;
+          const rightX = Math.max(firstChildPos.x, lastChildPos.x) + nodeWidth / 2 + leftPadding;
           
           lines.push(
             <motion.line
@@ -322,7 +323,7 @@ export function FamilyTree({
       for (const child of node.children) {
         const childPos = positions.get(child.profile.id);
         if (childPos) {
-          const childCenterX = childPos.x + nodeWidth / 2;
+          const childCenterX = childPos.x + nodeWidth / 2 + leftPadding;
           lines.push(
             <motion.line
               key={`to-child-${child.profile.id}`}
@@ -362,7 +363,7 @@ export function FamilyTree({
           <div
             key={treeNode.profile.id}
             className="absolute"
-            style={{ left: pos.x, top: pos.y, width: nodeWidth }}
+            style={{ left: pos.x + leftPadding, top: pos.y, width: nodeWidth }}
           >
             <FamilyTreeNode
               id={treeNode.profile.id}
@@ -384,7 +385,7 @@ export function FamilyTree({
             <div
               key={treeNode.spouse.id}
               className="absolute"
-              style={{ left: spousePos.x, top: spousePos.y, width: nodeWidth }}
+              style={{ left: spousePos.x + leftPadding, top: spousePos.y, width: nodeWidth }}
             >
               <FamilyTreeNode
                 id={treeNode.spouse.id}
