@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { InviteFamilyDialog } from "@/components/InviteFamilyDialog";
 import { AddRelationshipDialog } from "@/components/AddRelationshipDialog";
 import { EditGenderDialog } from "@/components/EditGenderDialog";
+import { FamilyTree } from "@/components/FamilyTree";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Mail, Clock, CheckCircle, Pencil } from "lucide-react";
+import { Users, Mail, Clock, CheckCircle, Pencil, GitBranch, LayoutGrid } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRelationshipCalculator } from "@/hooks/useRelationshipCalculator";
@@ -31,11 +32,12 @@ interface Invitation {
 
 const FamilyPage = () => {
   const { profile: currentUserProfile } = useAuth();
-  const { getRelationship, hasRelationships, isLoading: relationshipsLoading, refetch: refetchRelationships } = useRelationshipCalculator();
+  const { getRelationship, hasRelationships, graph, isLoading: relationshipsLoading, refetch: refetchRelationships } = useRelationshipCalculator();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [editingMember, setEditingMember] = useState<Profile | null>(null);
+  const [viewMode, setViewMode] = useState<"grid" | "tree">("grid");
 
   useEffect(() => {
     fetchData();
@@ -107,10 +109,36 @@ const FamilyPage = () => {
           transition={{ delay: 0.2 }}
           className="mb-12"
         >
-          <h2 className="font-display text-2xl font-semibold text-foreground mb-6 flex items-center gap-2">
-            <CheckCircle className="w-5 h-5 text-primary" />
-            Family Members ({profiles.length})
-          </h2>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-display text-2xl font-semibold text-foreground flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-primary" />
+              Family Members ({profiles.length})
+            </h2>
+            
+            {/* View Toggle */}
+            {profiles.length > 0 && (
+              <div className="flex gap-1 bg-muted rounded-lg p-1">
+                <Button
+                  variant={viewMode === "grid" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setViewMode("grid")}
+                  className="gap-2"
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                  <span className="hidden sm:inline">Grid</span>
+                </Button>
+                <Button
+                  variant={viewMode === "tree" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setViewMode("tree")}
+                  className="gap-2"
+                >
+                  <GitBranch className="w-4 h-4" />
+                  <span className="hidden sm:inline">Tree</span>
+                </Button>
+              </div>
+            )}
+          </div>
           
           {profiles.length === 0 ? (
             <Card className="text-center py-8">
@@ -120,6 +148,13 @@ const FamilyPage = () => {
                 </CardDescription>
               </CardHeader>
             </Card>
+          ) : viewMode === "tree" ? (
+            <FamilyTree
+              profiles={profiles}
+              graph={graph}
+              currentUserId={currentUserProfile?.id || null}
+              getDisplayRelationship={getDisplayRelationship}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {profiles.map((member, index) => (
