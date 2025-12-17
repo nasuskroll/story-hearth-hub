@@ -140,6 +140,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          gender: string | null
           id: string
           name: string
           relationship: string
@@ -149,6 +150,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          gender?: string | null
           id?: string
           name: string
           relationship: string
@@ -158,6 +160,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          gender?: string | null
           id?: string
           name?: string
           relationship?: string

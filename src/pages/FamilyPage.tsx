@@ -15,6 +15,7 @@ interface Profile {
   name: string;
   relationship: string;
   avatar_url: string | null;
+  gender: string | null;
 }
 
 interface Invitation {
@@ -58,7 +59,8 @@ const FamilyPage = () => {
     
     // Use calculated relationship if graph has data, otherwise fall back to stored relationship
     if (hasRelationships) {
-      return getRelationship(currentUserProfile.id, member.id);
+      const isMale = member.gender === 'male';
+      return getRelationship(currentUserProfile.id, member.id, isMale);
     }
     return member.relationship;
   };

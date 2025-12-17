@@ -32,13 +32,15 @@ function buildGraph(edges: FamilyEdge[]): RelationshipGraph {
     ensureNode(edge.related_to_id);
 
     if (edge.relationship_type === 'parent') {
-      // person_id has parent related_to_id
+      // person_id IS A PARENT OF related_to_id
+      // So related_to_id's parents include person_id
+      graph[edge.related_to_id].parents.push(edge.person_id);
+      graph[edge.person_id].children.push(edge.related_to_id);
+    } else if (edge.relationship_type === 'child') {
+      // person_id IS A CHILD OF related_to_id
+      // So person_id's parents include related_to_id
       graph[edge.person_id].parents.push(edge.related_to_id);
       graph[edge.related_to_id].children.push(edge.person_id);
-    } else if (edge.relationship_type === 'child') {
-      // person_id has child related_to_id
-      graph[edge.person_id].children.push(edge.related_to_id);
-      graph[edge.related_to_id].parents.push(edge.person_id);
     } else if (edge.relationship_type === 'spouse') {
       // Spouse is bidirectional
       if (!graph[edge.person_id].spouses.includes(edge.related_to_id)) {
