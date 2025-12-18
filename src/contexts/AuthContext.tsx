@@ -80,20 +80,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, inviteCode: string) => {
+    // Normalize inputs - trim whitespace and lowercase email for consistent matching
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedInviteCode = inviteCode.trim();
+
     // Use secure RPC function to validate invitation without exposing data
     const { data: isValid, error: rpcError } = await supabase.rpc('check_invitation_valid', {
-      p_invite_code: inviteCode,
-      p_email: email
+      p_invite_code: normalizedInviteCode,
+      p_email: normalizedEmail
     });
 
     if (rpcError || !isValid) {
       return { error: new Error("Invalid invitation code or email doesn't match invitation") };
     }
 
-    // Proceed with signup
+    // Proceed with signup using normalized email
     const redirectUrl = `${window.location.origin}/`;
     const { error } = await supabase.auth.signUp({
-      email,
+      email: normalizedEmail,
       password,
       options: {
         emailRedirectTo: redirectUrl,
