@@ -77,7 +77,7 @@ const PromptPage = () => {
   }, [promptId, isUUID]);
 
   const theme = promptData ? getThemeById(promptData.themeId) : undefined;
-  const { responses, isLoading, submitTextResponse, submitAudioResponse, updateTextResponse, deleteResponse } = useResponses(promptId || "");
+  const { responses, isLoading, submitTextResponse, submitAudioResponse, submitMediaResponse, updateTextResponse, deleteResponse } = useResponses(promptId || "");
 
   const getRandomPromptId = () => {
     const otherPrompts = prompts.filter((p) => p.id !== promptId);
@@ -169,6 +169,7 @@ const PromptPage = () => {
             promptId={promptData.id}
             onSubmitText={submitTextResponse}
             onSubmitAudio={submitAudioResponse}
+            onSubmitMedia={submitMediaResponse}
           />
         </div>
 

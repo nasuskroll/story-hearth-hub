@@ -3,6 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
+export interface MediaItem {
+  url: string;
+  type: "image" | "video";
+  name: string;
+}
+
 export interface Response {
   id: string;
   prompt_id: string;
@@ -10,6 +16,7 @@ export interface Response {
   content: string | null;
   type: "text" | "audio";
   audio_url: string | null;
+  media_urls: MediaItem[] | null;
   parent_id: string | null;
   created_at: string;
   updated_at: string;
@@ -60,12 +67,16 @@ export function useResponses(promptId: string) {
 
         return {
           ...response,
-          replies: replies || [],
+          media_urls: (response.media_urls as unknown as MediaItem[] | null) || null,
+          replies: (replies || []).map((reply) => ({
+            ...reply,
+            media_urls: (reply.media_urls as unknown as MediaItem[] | null) || null,
+          })),
         };
       })
     );
 
-    setResponses(responsesWithReplies as Response[]);
+    setResponses(responsesWithReplies as unknown as Response[]);
     setIsLoading(false);
   }, [promptId]);
 
@@ -250,11 +261,98 @@ export function useResponses(promptId: string) {
     return true;
   };
 
+  const submitMediaResponse = async (
+    files: { file: File; type: "image" | "video" }[],
+    textContent?: string
+  ) => {
+    if (!profile) {
+      toast({
+        title: "Not logged in",
+        description: "You need to be logged in to share a story.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    try {
+      const mediaItems: MediaItem[] = [];
+
+      // Upload each file to storage
+      for (const { file, type } of files) {
+        const extension = file.name.split(".").pop() || (type === "image" ? "jpg" : "mp4");
+        const fileName = `${profile.user_id}/${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${extension}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("story-media")
+          .upload(fileName, file, {
+            contentType: file.type,
+          });
+
+        if (uploadError) {
+          console.error("Error uploading file:", uploadError);
+          toast({
+            title: "Error",
+            description: `Failed to upload ${file.name}. Please try again.`,
+            variant: "destructive",
+          });
+          return false;
+        }
+
+        // Get public URL
+        const { data: urlData } = supabase.storage
+          .from("story-media")
+          .getPublicUrl(fileName);
+
+        mediaItems.push({
+          url: urlData.publicUrl,
+          type,
+          name: file.name,
+        });
+      }
+
+      // Save response with media
+      const { error } = await supabase.from("responses").insert([{
+        prompt_id: promptId,
+        author_id: profile.id,
+        content: textContent?.trim() || null,
+        type: "text",
+        media_urls: mediaItems as unknown as undefined,
+      }]);
+
+      if (error) {
+        console.error("Error submitting media response:", error);
+        toast({
+          title: "Error",
+          description: "Failed to share your story. Please try again.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      toast({
+        title: "Story shared!",
+        description: "Your story has been added to the family collection.",
+      });
+
+      fetchResponses();
+      return true;
+    } catch (error) {
+      console.error("Error in submitMediaResponse:", error);
+      toast({
+        title: "Error",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
   return {
     responses,
     isLoading,
     submitTextResponse,
     submitAudioResponse,
+    submitMediaResponse,
     updateTextResponse,
     deleteResponse,
     refetch: fetchResponses,

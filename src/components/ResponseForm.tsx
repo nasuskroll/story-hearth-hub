@@ -5,17 +5,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mic, Send, MicOff, Loader2, X, Play, Pause } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { MediaUpload, MediaFile } from "@/components/MediaUpload";
 
 interface ResponseFormProps {
   promptId: string;
   onSubmitText: (content: string) => Promise<boolean>;
   onSubmitAudio: (audioBlob: Blob, mimeType?: string) => Promise<boolean>;
+  onSubmitMedia?: (files: { file: File; type: "image" | "video" }[], textContent?: string) => Promise<boolean>;
 }
 
-export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: ResponseFormProps) {
+export function ResponseForm({ promptId, onSubmitText, onSubmitAudio, onSubmitMedia }: ResponseFormProps) {
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   
   const {
@@ -29,6 +32,24 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
   } = useAudioRecorder();
 
   const handleTextSubmit = async () => {
+    // If there are media files, use media submit
+    if (mediaFiles.length > 0 && onSubmitMedia) {
+      setIsSubmitting(true);
+      const success = await onSubmitMedia(
+        mediaFiles.map((f) => ({ file: f.file, type: f.type })),
+        content
+      );
+      if (success) {
+        setContent("");
+        // Revoke object URLs
+        mediaFiles.forEach((f) => URL.revokeObjectURL(f.preview));
+        setMediaFiles([]);
+      }
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Otherwise, text-only submit
     if (!content.trim()) return;
 
     setIsSubmitting(true);
@@ -74,6 +95,8 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
     setIsPlaying(false);
   };
 
+  const hasContent = content.trim() || mediaFiles.length > 0;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -91,8 +114,18 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
               placeholder="Write your memory, reflection, or response here..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-[150px] resize-none bg-background border-border focus:border-primary/50"
-              disabled={isRecording}
+              className="min-h-[120px] resize-none bg-background border-border focus:border-primary/50"
+              disabled={isRecording || isSubmitting}
+            />
+          )}
+
+          {/* Media upload section */}
+          {!audioBlob && !isRecording && onSubmitMedia && (
+            <MediaUpload
+              files={mediaFiles}
+              onFilesChange={setMediaFiles}
+              maxFiles={5}
+              disabled={isSubmitting}
             />
           )}
 
@@ -135,7 +168,7 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
 
           <div className="flex items-center justify-between gap-4">
             {/* Recording button */}
-            {!audioBlob && (
+            {!audioBlob && mediaFiles.length === 0 && (
               <Button
                 variant={isRecording ? "destructive" : "outline"}
                 size="lg"
@@ -156,6 +189,9 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
                 )}
               </Button>
             )}
+
+            {/* Spacer when no recording button */}
+            {!audioBlob && mediaFiles.length > 0 && <div />}
 
             {/* Submit buttons */}
             {audioBlob ? (
@@ -183,7 +219,7 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio }: Response
                 variant="warm"
                 size="lg"
                 onClick={handleTextSubmit}
-                disabled={!content.trim() || isSubmitting || isRecording}
+                disabled={!hasContent || isSubmitting || isRecording}
                 className="gap-2 ml-auto"
               >
                 {isSubmitting ? (

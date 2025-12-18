@@ -1,12 +1,13 @@
 import { useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { Response } from "@/hooks/useResponses";
+import { Response, MediaItem } from "@/hooks/useResponses";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mic, MessageCircle, Clock, Play, Pause, Pencil, Trash2, Check, X } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
+import { MediaGallery } from "@/components/MediaGallery";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -209,9 +210,17 @@ function ResponseCard({ response, isReply = false, isOwner, onUpdate, onDelete, 
             </div>
           </div>
         ) : (
-          <p className="text-foreground leading-relaxed whitespace-pre-wrap">
-            {response.content}
-          </p>
+          <>
+            {response.content && (
+              <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                {response.content}
+              </p>
+            )}
+            {/* Media gallery */}
+            {response.media_urls && response.media_urls.length > 0 && (
+              <MediaGallery media={response.media_urls} />
+            )}
+          </>
         )}
 
         {/* Replies */}

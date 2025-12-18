@@ -179,6 +179,7 @@ export type Database = {
           content: string | null
           created_at: string
           id: string
+          media_urls: Json | null
           parent_id: string | null
           prompt_id: string
           type: string
@@ -190,6 +191,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           id?: string
+          media_urls?: Json | null
           parent_id?: string | null
           prompt_id: string
           type?: string
@@ -201,6 +203,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           id?: string
+          media_urls?: Json | null
           parent_id?: string | null
           prompt_id?: string
           type?: string
