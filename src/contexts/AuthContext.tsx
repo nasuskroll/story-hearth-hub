@@ -80,16 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, inviteCode: string) => {
-    // First verify the invite code exists and is valid
-    const { data: invitation, error: inviteError } = await supabase
-      .from("invitations")
-      .select("*")
-      .eq("invite_code", inviteCode)
-      .eq("email", email)
-      .is("used_at", null)
-      .maybeSingle();
+    // Use secure RPC function to validate invitation without exposing data
+    const { data: isValid, error: rpcError } = await supabase.rpc('check_invitation_valid', {
+      p_invite_code: inviteCode,
+      p_email: email
+    });
 
-    if (inviteError || !invitation) {
+    if (rpcError || !isValid) {
       return { error: new Error("Invalid invitation code or email doesn't match invitation") };
     }
 

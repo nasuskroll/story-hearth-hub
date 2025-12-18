@@ -231,7 +231,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      check_invitation_valid: {
+        Args: { p_email: string; p_invite_code: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
