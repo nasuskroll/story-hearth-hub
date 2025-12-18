@@ -18,7 +18,7 @@ const loginSchema = z.object({
 const signupSchema = z.object({
   email: z.string().trim().email("Please enter a valid email"),
   password: z.string().min(6, "Password must be at least 6 characters"),
-  inviteCode: z.string().min(1, "Invitation code is required"),
+  inviteCode: z.string().trim().min(1, "Invitation code is required"),
 });
 
 const AuthPage = () => {
