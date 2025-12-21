@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BookOpen, Home, Shuffle, Users, BookMarked, LogOut, User } from "lucide-react";
+import { BookOpen, Home, Shuffle, Users, BookMarked, LogOut, User, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -19,6 +19,7 @@ export function Header() {
   const navItems = [
     { path: "/", label: "Home", icon: Home },
     { path: "/themes", label: "Themes", icon: BookOpen },
+    { path: "/gallery", label: "Gallery", icon: Camera },
     { path: "/random", label: "Random", icon: Shuffle },
     { path: "/family", label: "Family", icon: Users },
   ];
