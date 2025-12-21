@@ -12,6 +12,7 @@ import ThemeDetailPage from "./pages/ThemeDetailPage";
 import PromptPage from "./pages/PromptPage";
 import RandomPromptPage from "./pages/RandomPromptPage";
 import FamilyPage from "./pages/FamilyPage";
+import GalleryPage from "./pages/GalleryPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -70,6 +71,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <FamilyPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/gallery"
+              element={
+                <ProtectedRoute>
+                  <GalleryPage />
                 </ProtectedRoute>
               }
             />
