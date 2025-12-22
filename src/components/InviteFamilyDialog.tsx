@@ -129,14 +129,28 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
     }
   };
 
-  const copyInviteCode = async () => {
+  const copyInvitation = async () => {
     if (inviteCode) {
-      await navigator.clipboard.writeText(inviteCode);
+      const signupUrl = `${window.location.origin}/auth?tab=signup`;
+      const inviterName = profile?.name || "A family member";
+      
+      const fullMessage = `Hi ${name}! 👋
+
+${inviterName} has invited you to join Our Ordinary Family — a private space where we share stories, memories, and moments that matter.
+
+Here's how to join:
+1. Go to: ${signupUrl}
+2. Sign up using this email: ${email}
+3. Enter your invite code: ${inviteCode}
+
+We can't wait to hear your stories! 💛`;
+
+      await navigator.clipboard.writeText(fullMessage);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       toast({
         title: "Copied!",
-        description: "Invitation code copied to clipboard.",
+        description: "Full invitation copied to clipboard.",
       });
     }
   };
@@ -202,7 +216,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={copyInviteCode}
+                    onClick={copyInvitation}
                     className="shrink-0"
                   >
                     {copied ? (
