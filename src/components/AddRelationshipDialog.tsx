@@ -31,12 +31,18 @@ interface AddRelationshipDialogProps {
   onRelationshipAdded: () => void;
 }
 
-type RelationshipType = "parent" | "child" | "spouse";
+type RelationshipType = "parent" | "child" | "spouse" | "sibling" | "cousin" | "aunt_uncle" | "niece_nephew" | "grandparent" | "grandchild";
 
 const relationshipLabels: Record<RelationshipType, string> = {
   parent: "is a parent of",
   child: "is a child of",
   spouse: "is married to",
+  sibling: "is a sibling of",
+  cousin: "is a cousin of",
+  aunt_uncle: "is an aunt/uncle of",
+  niece_nephew: "is a niece/nephew of",
+  grandparent: "is a grandparent of",
+  grandchild: "is a grandchild of",
 };
 
 export function AddRelationshipDialog({ profiles, onRelationshipAdded }: AddRelationshipDialogProps) {
@@ -152,6 +158,12 @@ export function AddRelationshipDialog({ profiles, onRelationshipAdded }: AddRela
                 <SelectItem value="parent">is a parent of</SelectItem>
                 <SelectItem value="child">is a child of</SelectItem>
                 <SelectItem value="spouse">is married to</SelectItem>
+                <SelectItem value="sibling">is a sibling of</SelectItem>
+                <SelectItem value="cousin">is a cousin of</SelectItem>
+                <SelectItem value="aunt_uncle">is an aunt/uncle of</SelectItem>
+                <SelectItem value="niece_nephew">is a niece/nephew of</SelectItem>
+                <SelectItem value="grandparent">is a grandparent of</SelectItem>
+                <SelectItem value="grandchild">is a grandchild of</SelectItem>
               </SelectContent>
             </Select>
           </div>
