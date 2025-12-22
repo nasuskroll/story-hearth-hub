@@ -40,7 +40,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
 
   const sendInviteEmail = async (inviteCodeValue: string) => {
     try {
-      const signupUrl = `${window.location.origin}/auth?tab=signup`;
+      const signupUrl = "https://story-hearth-hub.lovable.app/auth?tab=signup";
       
       const { data, error } = await supabase.functions.invoke("send-invite-email", {
         body: {
