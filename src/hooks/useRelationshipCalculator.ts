@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-type RelationshipType = 'parent' | 'child' | 'spouse';
+type RelationshipType = 'parent' | 'child' | 'spouse' | 'sibling' | 'cousin' | 'aunt_uncle' | 'niece_nephew' | 'grandparent' | 'grandchild';
 
 interface FamilyEdge {
   person_id: string;
@@ -14,6 +14,12 @@ interface RelationshipGraph {
     parents: string[];
     children: string[];
     spouses: string[];
+    siblings: string[];
+    cousins: string[];
+    auntsUncles: string[];
+    niecesNephews: string[];
+    grandparents: string[];
+    grandchildren: string[];
   };
 }
 
@@ -23,32 +29,69 @@ function buildGraph(edges: FamilyEdge[]): RelationshipGraph {
 
   const ensureNode = (id: string) => {
     if (!graph[id]) {
-      graph[id] = { parents: [], children: [], spouses: [] };
+      graph[id] = { 
+        parents: [], 
+        children: [], 
+        spouses: [], 
+        siblings: [],
+        cousins: [],
+        auntsUncles: [],
+        niecesNephews: [],
+        grandparents: [],
+        grandchildren: [],
+      };
     }
+  };
+
+  const addBidirectional = (arr1: string[], id1: string, arr2: string[], id2: string) => {
+    if (!arr1.includes(id2)) arr1.push(id2);
+    if (!arr2.includes(id1)) arr2.push(id1);
   };
 
   edges.forEach(edge => {
     ensureNode(edge.person_id);
     ensureNode(edge.related_to_id);
 
-    if (edge.relationship_type === 'parent') {
-      // person_id IS A PARENT OF related_to_id
-      // So related_to_id's parents include person_id
-      graph[edge.related_to_id].parents.push(edge.person_id);
-      graph[edge.person_id].children.push(edge.related_to_id);
-    } else if (edge.relationship_type === 'child') {
-      // person_id IS A CHILD OF related_to_id
-      // So person_id's parents include related_to_id
-      graph[edge.person_id].parents.push(edge.related_to_id);
-      graph[edge.related_to_id].children.push(edge.person_id);
-    } else if (edge.relationship_type === 'spouse') {
-      // Spouse is bidirectional
-      if (!graph[edge.person_id].spouses.includes(edge.related_to_id)) {
-        graph[edge.person_id].spouses.push(edge.related_to_id);
-      }
-      if (!graph[edge.related_to_id].spouses.includes(edge.person_id)) {
-        graph[edge.related_to_id].spouses.push(edge.person_id);
-      }
+    switch (edge.relationship_type) {
+      case 'parent':
+        // person_id IS A PARENT OF related_to_id
+        graph[edge.related_to_id].parents.push(edge.person_id);
+        graph[edge.person_id].children.push(edge.related_to_id);
+        break;
+      case 'child':
+        // person_id IS A CHILD OF related_to_id
+        graph[edge.person_id].parents.push(edge.related_to_id);
+        graph[edge.related_to_id].children.push(edge.person_id);
+        break;
+      case 'spouse':
+        addBidirectional(graph[edge.person_id].spouses, edge.person_id, graph[edge.related_to_id].spouses, edge.related_to_id);
+        break;
+      case 'sibling':
+        addBidirectional(graph[edge.person_id].siblings, edge.person_id, graph[edge.related_to_id].siblings, edge.related_to_id);
+        break;
+      case 'cousin':
+        addBidirectional(graph[edge.person_id].cousins, edge.person_id, graph[edge.related_to_id].cousins, edge.related_to_id);
+        break;
+      case 'aunt_uncle':
+        // person_id IS AN AUNT/UNCLE OF related_to_id
+        graph[edge.person_id].niecesNephews.push(edge.related_to_id);
+        graph[edge.related_to_id].auntsUncles.push(edge.person_id);
+        break;
+      case 'niece_nephew':
+        // person_id IS A NIECE/NEPHEW OF related_to_id
+        graph[edge.person_id].auntsUncles.push(edge.related_to_id);
+        graph[edge.related_to_id].niecesNephews.push(edge.person_id);
+        break;
+      case 'grandparent':
+        // person_id IS A GRANDPARENT OF related_to_id
+        graph[edge.person_id].grandchildren.push(edge.related_to_id);
+        graph[edge.related_to_id].grandparents.push(edge.person_id);
+        break;
+      case 'grandchild':
+        // person_id IS A GRANDCHILD OF related_to_id
+        graph[edge.person_id].grandparents.push(edge.related_to_id);
+        graph[edge.related_to_id].grandchildren.push(edge.person_id);
+        break;
     }
   });
 
@@ -56,7 +99,7 @@ function buildGraph(edges: FamilyEdge[]): RelationshipGraph {
 }
 
 // Path step represents one move in the family graph
-type PathStep = 'parent' | 'child' | 'spouse';
+type PathStep = 'parent' | 'child' | 'spouse' | 'sibling' | 'cousin' | 'aunt_uncle' | 'niece_nephew' | 'grandparent' | 'grandchild';
 
 // Find shortest path between two people using BFS
 function findPath(
@@ -70,34 +113,38 @@ function findPath(
   const queue: { id: string; path: PathStep[] }[] = [{ id: fromId, path: [] }];
   const visited = new Set<string>([fromId]);
 
+  const checkAndAdd = (ids: string[], step: PathStep, currentPath: PathStep[]) => {
+    for (const id of ids) {
+      if (id === toId) return [...currentPath, step];
+      if (!visited.has(id)) {
+        visited.add(id);
+        queue.push({ id, path: [...currentPath, step] });
+      }
+    }
+    return null;
+  };
+
   while (queue.length > 0) {
     const current = queue.shift()!;
+    const node = graph[current.id];
+    if (!node) continue;
 
-    // Check parents
-    for (const parentId of graph[current.id]?.parents || []) {
-      if (parentId === toId) return [...current.path, 'parent'];
-      if (!visited.has(parentId)) {
-        visited.add(parentId);
-        queue.push({ id: parentId, path: [...current.path, 'parent'] });
-      }
-    }
+    // Check all relationship types - direct relationships first for shortest path
+    const checks: [string[], PathStep][] = [
+      [node.spouses, 'spouse'],
+      [node.siblings, 'sibling'],
+      [node.parents, 'parent'],
+      [node.children, 'child'],
+      [node.cousins, 'cousin'],
+      [node.auntsUncles, 'aunt_uncle'],
+      [node.niecesNephews, 'niece_nephew'],
+      [node.grandparents, 'grandparent'],
+      [node.grandchildren, 'grandchild'],
+    ];
 
-    // Check children
-    for (const childId of graph[current.id]?.children || []) {
-      if (childId === toId) return [...current.path, 'child'];
-      if (!visited.has(childId)) {
-        visited.add(childId);
-        queue.push({ id: childId, path: [...current.path, 'child'] });
-      }
-    }
-
-    // Check spouses
-    for (const spouseId of graph[current.id]?.spouses || []) {
-      if (spouseId === toId) return [...current.path, 'spouse'];
-      if (!visited.has(spouseId)) {
-        visited.add(spouseId);
-        queue.push({ id: spouseId, path: [...current.path, 'spouse'] });
-      }
+    for (const [ids, step] of checks) {
+      const result = checkAndAdd(ids, step, current.path);
+      if (result) return result;
     }
   }
 
@@ -110,16 +157,24 @@ function pathToLabel(path: PathStep[], isMale?: boolean): string {
 
   const pathStr = path.join('-');
 
+  // Direct extended relationships (single step)
+  if (pathStr === 'sibling') return isMale ? 'Brother' : 'Sister';
+  if (pathStr === 'cousin') return 'Cousin';
+  if (pathStr === 'aunt_uncle') return isMale ? 'Uncle' : 'Aunt';
+  if (pathStr === 'niece_nephew') return isMale ? 'Nephew' : 'Niece';
+  if (pathStr === 'grandparent') return isMale ? 'Grandfather' : 'Grandmother';
+  if (pathStr === 'grandchild') return isMale ? 'Grandson' : 'Granddaughter';
+
   // Direct relationships
   if (pathStr === 'parent') return isMale ? 'Father' : 'Mother';
   if (pathStr === 'child') return isMale ? 'Son' : 'Daughter';
   if (pathStr === 'spouse') return isMale ? 'Husband' : 'Wife';
 
-  // Grandparents
+  // Grandparents (via path)
   if (pathStr === 'parent-parent') return isMale ? 'Grandfather' : 'Grandmother';
   if (pathStr === 'parent-parent-parent') return isMale ? 'Great-Grandfather' : 'Great-Grandmother';
 
-  // Grandchildren
+  // Grandchildren (via path)
   if (pathStr === 'child-child') return isMale ? 'Grandson' : 'Granddaughter';
   if (pathStr === 'child-child-child') return isMale ? 'Great-Grandson' : 'Great-Granddaughter';
 
@@ -127,17 +182,17 @@ function pathToLabel(path: PathStep[], isMale?: boolean): string {
   if (pathStr === 'parent-child') return isMale ? 'Brother' : 'Sister';
 
   // Aunts/Uncles (parent's sibling)
-  if (pathStr === 'parent-parent-child') return isMale ? 'Uncle' : 'Aunt';
+  if (pathStr === 'parent-parent-child' || pathStr === 'parent-sibling') return isMale ? 'Uncle' : 'Aunt';
 
-  // Cousins
-  if (pathStr === 'parent-parent-child-child') return 'Cousin';
+  // Cousins (via path)
+  if (pathStr === 'parent-parent-child-child' || pathStr === 'parent-sibling-child' || pathStr === 'aunt_uncle-child') return 'Cousin';
 
   // Niece/Nephew (sibling's child)
-  if (pathStr === 'parent-child-child') return isMale ? 'Nephew' : 'Niece';
+  if (pathStr === 'parent-child-child' || pathStr === 'sibling-child') return isMale ? 'Nephew' : 'Niece';
 
   // In-laws via spouse
   if (pathStr === 'spouse-parent') return isMale ? 'Father-in-Law' : 'Mother-in-Law';
-  if (pathStr === 'spouse-parent-child' || pathStr === 'parent-child-spouse') {
+  if (pathStr === 'spouse-parent-child' || pathStr === 'parent-child-spouse' || pathStr === 'spouse-sibling' || pathStr === 'sibling-spouse') {
     return isMale ? 'Brother-in-Law' : 'Sister-in-Law';
   }
   if (pathStr === 'child-spouse') return isMale ? 'Son-in-Law' : 'Daughter-in-Law';
@@ -146,7 +201,7 @@ function pathToLabel(path: PathStep[], isMale?: boolean): string {
   if (pathStr === 'spouse-child') return isMale ? 'Stepson' : 'Stepdaughter';
 
   // Fallback: describe the path
-  const generations = path.filter(p => p === 'parent').length - path.filter(p => p === 'child').length;
+  const generations = path.filter(p => p === 'parent' || p === 'grandparent').length - path.filter(p => p === 'child' || p === 'grandchild').length;
   if (generations > 0) return 'Ancestor';
   if (generations < 0) return 'Descendant';
 
