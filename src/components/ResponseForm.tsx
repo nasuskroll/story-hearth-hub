@@ -166,14 +166,14 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio, onSubmitMe
             <p className="text-sm text-destructive">{recordingError}</p>
           )}
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             {/* Recording button */}
             {!audioBlob && mediaFiles.length === 0 && (
               <Button
                 variant={isRecording ? "destructive" : "outline"}
                 size="lg"
                 onClick={toggleRecording}
-                className="gap-2"
+                className="gap-2 w-full sm:w-auto"
                 disabled={isSubmitting}
               >
                 {isRecording ? (
@@ -200,7 +200,7 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio, onSubmitMe
                 size="lg"
                 onClick={handleAudioSubmit}
                 disabled={isSubmitting}
-                className="gap-2 ml-auto"
+                className="gap-2 w-full sm:w-auto sm:ml-auto"
               >
                 {isSubmitting ? (
                   <>
@@ -220,7 +220,7 @@ export function ResponseForm({ promptId, onSubmitText, onSubmitAudio, onSubmitMe
                 size="lg"
                 onClick={handleTextSubmit}
                 disabled={!hasContent || isSubmitting || isRecording}
-                className="gap-2 ml-auto"
+                className="gap-2 w-full sm:w-auto sm:ml-auto"
               >
                 {isSubmitting ? (
                   <>
