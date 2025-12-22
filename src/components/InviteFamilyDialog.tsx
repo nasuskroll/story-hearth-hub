@@ -140,8 +140,9 @@ ${inviterName} has invited you to join Our Ordinary Family — a private space w
 
 Here's how to join:
 1. Go to: ${signupUrl}
-2. Sign up using this email: ${email}
-3. Enter your invite code: ${inviteCode}
+2. Click on "Have an invitation? Create an account"
+3. Sign up using this email: ${email}
+4. Enter your invite code: ${inviteCode}
 
 We can't wait to hear your stories! 💛`;
 
