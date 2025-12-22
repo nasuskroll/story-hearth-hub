@@ -131,7 +131,7 @@ export function InviteFamilyDialog({ trigger }: InviteFamilyDialogProps) {
 
   const copyInvitation = async () => {
     if (inviteCode) {
-      const signupUrl = `${window.location.origin}/auth?tab=signup`;
+      const signupUrl = "https://story-hearth-hub.lovable.app/auth?tab=signup";
       const inviterName = profile?.name || "A family member";
       
       const fullMessage = `Hi ${name}! 👋
