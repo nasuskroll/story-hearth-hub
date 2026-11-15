@@ -1,73 +1,113 @@
-# Welcome to your Lovable project
+# Our Family Circle
 
-## Project info
+Create a private, invite-only family storytelling web app called “Our Ordinary Family.”
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+Purpose:
+This app is a warm, casual, and collaborative space for parents to tell their life stories and for the immediate family (15 people total) to contribute memories, reflections, and voice notes over time. It should feel like an ongoing conversation—not a formal biography or polished project.
 
-## How can I edit this code?
+Tone & Feel:
 
-There are several ways of editing your application.
+Warm, humorous, casual, and conversational
 
-**Use Lovable**
+Imperfect stories are welcome
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+Emphasis on storytelling over timelines
 
-Changes made via Lovable will be committed automatically to this repo.
+Designed to make users feel proud, joyful, and connected
 
-**Use your preferred IDE**
+Core Features:
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Invite-only access
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Each user has a simple profile (name + relationship only)
 
-Follow these steps:
+Parents can write and record voice notes directly
+
+Other family members can:
+
+Answer prompts
+
+Share short memories
+
+Record voice notes
+
+No admin compilation required
+
+Structure:
+
+Content is organized by themes, not chronologically
+
+Each theme contains rotating, prompt-based questions
+
+Users can open prompts at random or browse by theme
+
+Responses can be text or audio
+
+Threads allow gentle back-and-forth responses (conversation, not comments)
+
+Themes (initial):
+
+Where We Came From
+
+How We Built a Life
+
+Work, Risk, and Luck
+
+Love and Partnership
+
+Raising a Family
+
+The Hard Years
+
+The Funny Years
+
+What We Believe
+
+What We’d Do Again
+
+What We’d Do Differently
+
+Growth Over Time:
+
+New prompts can be added anytime
+
+Existing content is never locked or finalized
+
+Designed to grow year after year as a family legacy
+
+Physical Companion:
+
+Include an export or print-friendly feature that allows selected stories or themes to be turned into a physical book or binder later
+
+Design:
+
+Clean, simple, non-techy
+
+Easy for parents to use
+
+Prioritize reading and listening over navigation
+
+The app should feel like opening a conversation with family, not managing content.
+
+This project was built with [Lovable](https://lovable.dev).
+
+**Live app**: https://story-hearth-hub.lovable.app
+
+## Build with Lovable
+
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/2d6a78cd-0e2a-4242-9f56-f9545895f2d0).
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
+git clone <this-repository-url>
+cd <repository-name>
 npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
